@@ -36,8 +36,8 @@ self.addEventListener("fetch", (e) => {
     if (hit) return hit;
     const res = await fetch(q);
     if (res.ok && url.pathname.includes("/assets/")) {
-      const keys = (await c.keys()).filter((k) => k.url.includes("/assets/"));
-      for (const k of keys.slice(0, Math.max(0, keys.length - 40))) await c.delete(k);
+      const pic = (u) => u.endsWith(".webp"), keys = (await c.keys()).filter((k) => k.url.includes("/assets/") && pic(k.url) === pic(q.url));
+      for (const k of keys.slice(0, Math.max(0, keys.length - (pic(q.url) ? 90 : 40)))) await c.delete(k);
       await c.put(q, res.clone());
     }
     return res;
