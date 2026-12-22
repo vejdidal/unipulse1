@@ -27,7 +27,7 @@ self.addEventListener("fetch", (e) => {
     const c = await caches.open(CACHE);
     if (q.mode === "navigate") {
       try {
-        const res = await fetch(q, { signal: AbortSignal.timeout(4000) });
+        const res = await fetch(q, { cache: "no-cache", signal: AbortSignal.timeout(4000) });
         if (res.ok) await c.put(SHELL, res.clone());
         return res;
       } catch { return (await c.match(SHELL)) ?? Response.error(); }
