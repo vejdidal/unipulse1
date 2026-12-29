@@ -43,3 +43,18 @@ self.addEventListener("fetch", (e) => {
     return res;
   })());
 });
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* boş bildirim */ }
+  e.waitUntil(self.registration.showNotification(d.title || "UniPulse", { body: d.body || "", tag: d.tag, icon: "./icon-192.png", badge: "./icon-192.png", lang: "tr", data: { url: String(d.url || "#bugun") } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const go = e.notification.data?.url?.startsWith("#") ? e.notification.data.url : "#bugun";
+  e.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (open) { open.postMessage({ go }); return open.focus(); }
+    return self.clients.openWindow(self.registration.scope + go);
+  })());
+});
