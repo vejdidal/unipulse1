@@ -46,7 +46,10 @@ self.addEventListener("fetch", (e) => {
 });
 
 // Sunucu bildirimi Türkçe yazar, uygulamayı İngilizce kullanana burada çevrilir. Kişilerin yazdıklarına dokunulmaz.
+const DATES = { "Dersler": "Classes", "Vizeler": "Midterms", "Vize mazeret sınavları": "Midterm make-up exams", "Finaller": "Finals", "Bütünlemeler": "Resits", "Bahar ders kaydı": "Spring course registration", "Ders ekleme ve bırakma": "Add and drop courses", "Dersten çekilmek için son gün": "Last day to withdraw from a course", "Dersten çekilme": "Course withdrawal", "Tek ders sınavları": "Single-course exams" };
+const date = (en) => (_all, name) => `${en}: ${DATES[name] ?? name}`;
 const TITLE = [
+  [/^Yarın başlıyor: (.+)$/, date("Starts tomorrow")], [/^Bugün son gün: (.+)$/, date("Last day today")], [/^Yarın: (.+)$/, date("Tomorrow")], [/^Ders iptal görünüyor: (.+)$/, "Class looks cancelled: $1"],
   [/^Bildirimler hazır$/, "Notifications are ready"], [/^(.+) yayında$/, "$1 is live"], [/^(.+) ile arkadaş oldunuz$/, "You and $1 are friends now"], [/^(.+) seni eklemek istiyor$/, "$1 wants to add you"],
   [/^Bir arkadaşın seni gruba çağırıyor$/, "A friend invites you to a group"], [/^(.+) seni gruba çağırıyor$/, "$1 invites you to a group"], [/^(.+) seni yarışa çağırıyor$/, "$1 challenges you to a race"], [/^(.+) seni çağırıyor$/, "$1 invites you"],
   [/^(.+) planına katıldı$/, "$1 joined your plan"], [/^(.+) ilanına yanıt yazdı$/, "$1 replied to your listing"], [/^(.+) yorumuna yanıt yazdı$/, "$1 replied to your review"], [/^(.+) de kampüste$/, "$1 is on campus too"],
@@ -55,6 +58,7 @@ const TITLE = [
   [/^(.+) seninle seri başlatmak istiyor$/, "$1 wants to start a streak with you"], [/^(.+) ile seriniz başladı$/, "Your streak with $1 has started"],
 ];
 const BODY = [
+  [/^Kaçırma, işlemler UBİS üzerinden\.$/, "Don't miss it, it's done in UBİS."], [/^(\d\d\.\d\d) ile (\d\d\.\d\d) arası\.$/, "$1 to $2."], [/^(\d\d\.\d\d \d\d:\d\d), (\d+) kişi söyledi\. Kesin bilgi için UBİS ve hocana bak\.$/, "$1, $2 people said so. Check UBİS and your lecturer to be sure."],
   [/^Sınavını, dersini ve planlarını buradan hatırlatacağım\.$/, "I'll remind you of exams, classes and plans here."], [/^Duyuru ve etkinlik ekleyebilirsin\.$/, "You can add news and events."], [/^Ortak boş saatlerinize bakabilirsin\.$/, "You can look up your shared free time."],
   [/^Arkadaşlık isteğini kabul etmek için dokun\.$/, "Tap to accept the friend request."], [/^(.+), (\d+) soru$/, "$1, $2 questions"], [/^Dersin birazdan başlıyor/, "Your class starts soon"], [/^Bu hafta neler yaptın, gelecek hafta seni ne bekliyor\?$/, "What you did this week, and what's coming next week."],
   [/^Bir saatten az kaldı/, "Less than an hour left"], [/, birlikte gidebilirsiniz\.$/, ", you can go together."], [/^Az kaldı, başarılar/, "Almost time, good luck"], [/^Saat (\d\d:\d\d)/, "At $1"], [/^Günde (\d+) dakika birlikte çalışın\.$/, "Study together $1 minutes a day."], [/^İlk günü bugün tamamlayın\.$/, "Complete the first day today."],
