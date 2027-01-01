@@ -16,6 +16,7 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 self.addEventListener("message", (e) => {
+  if (e.data?.lang) return e.waitUntil(caches.open(CACHE).then((c) => c.put("./lang", new Response(e.data.lang))));
   if (!Array.isArray(e.data)) return;
   const own = e.data.filter((u) => typeof u === "string" && u.startsWith(self.registration.scope + "assets/"));
   e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(own.map(async (u) => { if (!(await c.match(u))) await c.add(u); }))));
@@ -44,10 +45,29 @@ self.addEventListener("fetch", (e) => {
   })());
 });
 
+// Sunucu bildirimi Türkçe yazar, uygulamayı İngilizce kullanana burada çevrilir. Kişilerin yazdıklarına dokunulmaz.
+const TITLE = [
+  [/^Bildirimler hazır$/, "Notifications are ready"], [/^(.+) yayında$/, "$1 is live"], [/^(.+) ile arkadaş oldunuz$/, "You and $1 are friends now"], [/^(.+) seni eklemek istiyor$/, "$1 wants to add you"],
+  [/^Bir arkadaşın seni gruba çağırıyor$/, "A friend invites you to a group"], [/^(.+) seni gruba çağırıyor$/, "$1 invites you to a group"], [/^(.+) seni yarışa çağırıyor$/, "$1 challenges you to a race"], [/^(.+) seni çağırıyor$/, "$1 invites you"],
+  [/^(.+) planına katıldı$/, "$1 joined your plan"], [/^(.+) ilanına yanıt yazdı$/, "$1 replied to your listing"], [/^(.+) yorumuna yanıt yazdı$/, "$1 replied to your review"], [/^(.+) de kampüste$/, "$1 is on campus too"],
+  [/^Haftanın özeti hazır$/, "Your weekly summary is ready"], [/^(.+) de (.+) yolcusu$/, "$1 is going to $2 too"], [/^Yarın sınavın var: (.+)$/, "You have an exam tomorrow: $1"], [/^(.+) sınavı (\d\d:\d\d)$/, "$1 exam at $2"],
+  [/^Kaybettiğin eşya bulunmuş olabilir$/, "Your lost item may have been found"], [/^Bulduğun eşyanın sahibi bu olabilir$/, "This may be the owner of the item you found"], [/^Yeni görevin: (.+)$/, "Your new task: $1"],
+  [/^(.+) seninle seri başlatmak istiyor$/, "$1 wants to start a streak with you"], [/^(.+) ile seriniz başladı$/, "Your streak with $1 has started"],
+];
+const BODY = [
+  [/^Sınavını, dersini ve planlarını buradan hatırlatacağım\.$/, "I'll remind you of exams, classes and plans here."], [/^Duyuru ve etkinlik ekleyebilirsin\.$/, "You can add news and events."], [/^Ortak boş saatlerinize bakabilirsin\.$/, "You can look up your shared free time."],
+  [/^Arkadaşlık isteğini kabul etmek için dokun\.$/, "Tap to accept the friend request."], [/^(.+), (\d+) soru$/, "$1, $2 questions"], [/^Dersin birazdan başlıyor/, "Your class starts soon"], [/^Bu hafta neler yaptın, gelecek hafta seni ne bekliyor\?$/, "What you did this week, and what's coming next week."],
+  [/^Bir saatten az kaldı/, "Less than an hour left"], [/, birlikte gidebilirsiniz\.$/, ", you can go together."], [/^Az kaldı, başarılar/, "Almost time, good luck"], [/^Saat (\d\d:\d\d)/, "At $1"], [/^Günde (\d+) dakika birlikte çalışın\.$/, "Study together $1 minutes a day."], [/^İlk günü bugün tamamlayın\.$/, "Complete the first day today."],
+];
+const own = (url) => /^#(sohbet|ilan|yer)-/.test(url);
+const say = (list, t) => { const hit = list.find(([r]) => r.test(t)); return hit ? t.replace(hit[0], hit[1]) : t; };
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data.json(); } catch { /* boş bildirim */ }
-  e.waitUntil(self.registration.showNotification(d.title || "UniPulse", { body: d.body || "", tag: d.tag, icon: "./icon-192.png", badge: "./icon-192.png", lang: "tr", data: { url: String(d.url || "#bugun") } }));
+  e.waitUntil((async () => {
+    const lang = await caches.match("./lang").then((r) => r?.text()).catch(() => null) ?? "tr", url = String(d.url || "#bugun"), en = lang === "en";
+    await self.registration.showNotification((en && !url.startsWith("#sohbet-") ? say(TITLE, d.title || "") : d.title) || "UniPulse", { body: (en && !own(url) ? say(BODY, d.body || "") : d.body) || "", tag: d.tag, icon: "./icon-192.png", badge: "./icon-192.png", lang, data: { url } });
+  })());
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
